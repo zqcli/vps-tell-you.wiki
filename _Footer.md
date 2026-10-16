@@ -1,0 +1,1 @@
+VPS Tell You 0.5.0 · [MIT License](https://github.com/zqcli/vps-tell-you/blob/dev/LICENSE) · [GitHub 仓库 / Repository](https://github.com/zqcli/vps-tell-you) · [Issues](https://github.com/zqcli/vps-tell-you/issues)
