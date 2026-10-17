@@ -17,7 +17,7 @@
    - iOS / Android：按 [安装](Install) 连接设备，`flutter run -d <设备ID>`；
    - Linux 桌面（用于原生开发和验证）：需要 clang、CMake、Ninja、pkg-config、GTK 3 开发包、`libsecret-1-dev`、OpenSSL CLI 和 SQLite 运行环境，然后 `flutter run -d linux`。Linux 下读写凭据需要已解锁的 Secret Service（如 GNOME Keyring）。
 
-代码结构（`lib/`）：`core`（主题与 `core/ui` 组件、日期 / Money 值类型）、`data`（SQLite、schema 与迁移）、`servers`、`finance`、`security`、`connections`（SSH / SFTP / TCP）、`providers`、`settings`、`l10n`，入口 `app.dart`。只有一个本地数据库，没有后端。
+代码结构（`lib/`）：`core`（主题与 `core/ui` 组件、日期 / Money 值类型）、`data`（SQLite、schema 与迁移）、`servers`、`finance`、`security`、`connections`（SSH / SFTP / TCP）、`providers`、`settings`、`l10n`，入口 `app.dart`（外壳和标签页分在 `home_shell.dart`、`tools_page.dart`）。界面组件的用法见 `lib/core/ui/README.md`。只有一个本地数据库，没有后端。
 
 ## 二、提交前的检查
 
@@ -64,7 +64,7 @@ python3 -m venv .ssh-test-venv
 2. Fork 仓库，从 `dev` 拉出分支。
 3. 保持改动聚焦。提交信息沿用现有风格：`feat(范围): …`、`fix(范围): …`、`docs: …`、`test: …`、`chore: …`。
 4. 改行为时同步更新测试和文档。面向用户的改动要在 `CHANGELOG.md` 和 `CHANGELOG.en.md` 两份里各加一条（格式见文件顶部注释）。
-5. 数据库结构变化必须增加事务迁移并验证旧数据，**绝不自动删库重建**；新增或升级直接依赖时，同步 `docs/LICENSES.md` 与关于页的开源组件列表。
+5. 数据库结构变化必须增加事务迁移并验证旧数据，**绝不自动删库重建**。迁移链目前到 **schema v14**（新增已保存代理表和 `ssh_configurations.proxy_id`，在 `lib/data/ledger_schema.dart`，版号在 `LedgerStore.schemaVersion`）；从真实旧版 DDL 升级的测试是 `test/schema12_*`、`schema13_*`、`schema14_store_migration_test.dart`，新增迁移时请跟它们一样补一个；新增或升级直接依赖时，同步 `docs/LICENSES.md` 与关于页的开源组件列表。
 6. 提交前跑完第二节的检查，向 `dev` 发起 PR，说明做了什么、怎么验证的、哪些没有验证（例如没有真机）。
 7. 不要提交真实密码、私钥、API Token、用户数据库或凭据文件；测试里的 `.fixture` 私钥都是合成资料。
 

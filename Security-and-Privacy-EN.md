@@ -15,11 +15,12 @@
 
 ## 2. Credentials and secrets
 
-- Login passwords, SSH private keys and key passphrases live only in system secure storage: the Keychain on iOS (available while unlocked, **this device only**, not synced to iCloud) and Keystore-backed secure storage on Android. SQLite holds only metadata such as the credential name and default username, plus opaque references.
+- Login passwords, SSH private keys, key passphrases and **proxy passwords** live only in system secure storage: the Keychain on iOS (available while unlocked, **this device only**, not synced to iCloud) and Keystore-backed secure storage on Android. SQLite holds only metadata such as the credential name and default username, plus opaque references.
 - When secure storage is unavailable, operations **fail with a clear error and never fall back to plain text**.
 - Secrets are **not** written to the ledger database, JSON backups or logs, and there is no way to copy or export a secret. The private key details show only the public-key fingerprint.
-- **Device verification (biometrics)** is used **only to reveal a saved login password**. After success it shows for at most 20 seconds and hides immediately when you leave the page or the app goes to the background; without device authentication it stays hidden, and Linux can't reveal it. It is an app-level display gate and doesn't mean each secret is encrypted by biometric hardware.
+- **Device verification (biometrics)** is used **only to reveal a saved login password or proxy password**. After success it shows for at most 20 seconds and hides immediately when you leave the page or the app goes to the background; without device authentication it stays hidden, and Linux can't reveal it. It is an app-level display gate and doesn't mean each secret is encrypted by biometric hardware.
 - **There is no app lock**: opening the app doesn't ask for Face ID or a passcode, and there's no "lock on launch" setting. If you need that, rely on your phone's lock screen and any system-level app lock.
+- A temporary proxy (**Enter Proxy…** in the TCP Test) isn't saved, and its password isn't stored either.
 - An encrypted key's passphrase isn't saved by default and is entered for each connection; it's saved only if you explicitly turn on **Save the private-key passphrase in device secure storage**.
 - The Android build blocks screenshots of the app window (FLAG_SECURE) and disables system cloud backup and device-to-device transfer.
 - Notes (server notes, payment notes) and command snippets are **not encrypted**; don't keep secrets in them.
@@ -30,6 +31,10 @@
 - The first connection requires you to verify the complete host key fingerprint independently, and **no authentication data is sent** before you confirm.
 - A changed host key **blocks authentication**; the only way forward is the "independent reverification" flow, and there is no "ignore and connect".
 - There is no SSH agent, port forwarding, auto-reconnect or batch connecting; SFTP handles files only.
+- A **proxy** (**Settings › Proxies**; SOCKS5 / HTTP / HTTPS) only routes the SSH / SFTP / TCP tests you start yourself and is not a system proxy. With a proxy configured the app never falls back to a direct connection (fail-closed); SOCKS5 resolves domain names at the proxy and an HTTPS proxy's TLS certificate is validated normally. When you connect through a proxy, its operator can see which target address you connect to and when (SSH content stays encrypted by SSH), so use only proxies you trust.
+- Proxy details (name, host, port, username) and passwords are **not part of JSON backups**.
+- After the app goes to the background, a session lasts only as long as the system allows (usually about 30 seconds) and then disconnects cleanly, with no automatic reconnect.
+- **Error Details** for a failed connection exist only in memory; passwords, passphrases, private keys, proxy credentials and Authorization headers are removed first, and nothing is written to the database, logs or backups.
 - See [SSH Terminal](SSH-Terminal-EN).
 
 ## 4. Network access list
@@ -38,7 +43,7 @@ The app requests Android's `INTERNET` permission, and its real network behavior 
 
 | # | Triggered by | Where to | Content |
 | --- | --- | --- | --- |
-| 1 | Your own action | The servers you entered: **SSH / SFTP / TCP test** | Exactly the data those features need |
+| 1 | Your own action | The servers you entered (via the proxy you entered, if one is configured): **SSH / SFTP / TCP test** | Exactly the data those features need |
 | 2 | App launch (can be turned off), **Check for Updates**, pull to refresh on **All Providers** | The repository's `catalog/` on `raw.githubusercontent.com` and `cdn.jsdelivr.net` (mirror) | Read-only HTTPS GET of `index.json` and logo images. **No** account, device or ledger identifiers, no query parameters, and no ledger, server, credential or provider-list data is uploaded |
 
 Notes:

@@ -8,7 +8,7 @@
 
 > **Must read**
 > - A JSON backup is **plain text**: server names, addresses, purposes, costs and so on are readable, and any sensitive text you typed into those fields is exported too.
-> - **Not included**: passwords, private keys, passphrases, tokens, credential details, SSH settings, host trust, command snippets, server notes and payment notes, reminder rules, notification schedules, preferences such as appearance / language, and the provider directory cache.
+> - **Not included**: passwords, private keys, passphrases, tokens, credential details, SSH settings, **saved proxies and their passwords**, host trust, command snippets, server notes and payment notes, reminder rules, notification schedules, preferences such as appearance / language, and the provider directory cache.
 > - Restore works **only into an empty ledger**; it never overwrites or merges existing data.
 > - Data lives only on the device; the Android build disables system backup and iOS Keychain items don't sync. **Moving to another device relies on this JSON file**, so export regularly.
 
@@ -48,7 +48,8 @@ What restore does:
 1. **Old phone**: **Settings › Ledger Backup & Restore**, export the JSON, and move it to the new phone or a computer in a **trusted** way (AirDrop, Files, a cable…). Don't drop it into a public drive or a chat group.
 2. **Note what won't move**:
    - SSH passwords / private keys (take them from your own password manager; this app can't export them);
-   - each server's SSH settings (address, port, username, which credential);
+   - each server's SSH settings (address, port, username, which credential, whether it uses a proxy);
+   - the proxies saved under **Settings › Proxies** (name, type, host, port, username) and their passwords: none of it is in the backup;
    - trusted hosts (the new phone re-verifies host keys on first connect);
    - command snippets, server notes and payment notes (copy them by hand if needed);
    - reminder settings, appearance and language.
@@ -56,10 +57,11 @@ What restore does:
 4. **Settings › Ledger Backup & Restore › Choose Backup File**, check the preview and **Restore to Empty Ledger**.
 5. Then, on the new phone:
    1. re-add credentials in **Settings › Keys & Security**;
-   2. for each server that needs SSH / SFTP, set **SSH Connection Settings** in its details and pick the credential;
-   3. **verify the host fingerprint independently** on the first connection (see [SSH Terminal](SSH-Terminal-EN));
-   4. allow notifications in **Settings › Notification Access**, tap **Check Again**, and turn reminders back on per server (see [Reminders](Reminders-EN));
-   5. recreate command snippets if you need them.
+   2. if you need a proxy, add it again under **Settings › Proxies** first (password included);
+   3. for each server that needs SSH / SFTP, set **SSH Connection Settings** in its details and pick the credential and the **Proxy**;
+   4. **verify the host fingerprint independently** on the first connection (see [SSH Terminal](SSH-Terminal-EN));
+   5. allow notifications in **Settings › Notification Access**, tap **Check Again**, and turn reminders back on per server (see [Reminders](Reminders-EN));
+   6. recreate command snippets if you need them.
 6. When everything works, **delete the JSON copies left along the way** (they're plain text). Deal with the old phone's data only after you've confirmed the new phone is fine, and **don't "clean up" by uninstalling**; keep the backup file first.
 
 ## Tips and limits

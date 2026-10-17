@@ -10,7 +10,8 @@
 > - On the first connection you must **verify the fingerprint independently**; seeing a dialog doesn't make a host trustworthy.
 > - If the fingerprint changed, the app stops the connection. There is **no "ignore and continue"**.
 > - There is no SSH agent, port forwarding or batch connecting, and no automatic reconnect.
-> - When the app goes to the background or the session ends, the terminal page closes. For long jobs use `tmux` / `screen` on the server.
+> - After you switch away, the session lasts only as long as the system allows (usually about 30 seconds), then it ends cleanly with a message. For long jobs use `tmux` / `screen` on the server.
+> - With a proxy configured, the app **never quietly goes direct**: if the proxy is unavailable, the connection fails.
 > - Demo and archived records can't connect.
 
 ## 1. Save a login credential
@@ -45,14 +46,44 @@ Managing credentials: the **Settings › Keys & Security** list is searchable (*
 
 If you tap SSH / SFTP without a configuration, the app says "SSH isn’t set up" and offers **Set Up**.
 
+### Connecting through a proxy (SOCKS5 / HTTP / HTTPS)
+
+If your network can't reach the server directly, SSH and SFTP can go out through a proxy. A proxy **only routes the SSH / SFTP / TCP tests you start yourself**; it is not a system proxy.
+
+**1. Save a proxy**: **Settings › Proxies** (in the Security section; subtitle "SOCKS5, HTTP and HTTPS"). Tap `+` at the top right (**Add Proxy**):
+
+| Field | Notes |
+| --- | --- |
+| **Name** | Required, for example "Office exit" |
+| **Type** | **SOCKS5** (default port 1080), **HTTP** (8080) or **HTTPS** (443). When you switch type and the port is still the previous type's default, it changes to the new type's default |
+| **Host** | The proxy's IPv4 / IPv6 / domain, without protocol, port or zone |
+| **Port** | 1–65535 |
+| **Username (optional)** | Fill in if the proxy requires authentication. 1–255 bytes, no control characters; HTTP and HTTPS proxy usernames can't contain a colon |
+| **Password** | Required once a username is set. Leave blank to keep the saved password; clearing the username also removes the saved password |
+
+Tap **Save Proxy** ("Proxy saved"). Key points:
+- **The password lives only in the device's secure storage.** It isn't in the database, isn't in JSON backups and is never exported. To see a saved password, tap **Verify Device to View Saved Password** (device verification like for login passwords; shown for at most 20 seconds).
+- Tap a saved proxy to **Edit Proxy**. **Delete Proxy** asks for confirmation; while any SSH configuration still uses the proxy, the button is dimmed with the message "N servers use this proxy in its SSH settings. Switch to another proxy or Direct before deleting."
+- The tag on the right of each list row shows how many servers use it.
+
+**2. Use it in the SSH configuration**: server details › **SSH Connection Settings**, find the **Proxy** section and open **Choose Proxy**: **Direct** (no proxy, the default), a saved proxy, or **New Proxy…**. After saving, the SSH row in the server details shows `user@host:port · via proxy name`. **SSH Quick Connect** has the same **Proxy** row; changes there apply to that one connection only.
+
+**3. The terminal and SFTP share one connection**, so both go through the chosen proxy. Host keys are still checked against the **target** host and port, independent of the proxy.
+
+Behavior and safety:
+- **Fail-closed**: if a proxy is configured but was deleted, its password is missing, the proxy can't be reached or authentication fails, the connection fails. It **never falls back to a direct connection**.
+- **SOCKS5 resolves the target name at the proxy** (remote DNS): the domain is handed to the proxy as it is, and the device doesn't resolve it. HTTP / HTTPS proxies send `CONNECT host:port` (IPv6 literals in brackets).
+- **An HTTPS proxy's TLS certificate is validated normally.** An invalid certificate or failed handshake shows "The proxy’s TLS certificate couldn’t be verified"; verification is never skipped.
+- Proxy problems have their own messages, such as "Couldn’t connect to the proxy", "The proxy rejected the username or password", "Connecting through the proxy timed out", "The proxy refused CONNECT (HTTP 403)" and "The proxy can’t reach the target host". For the raw reason see **Error Details** below.
+
 **IPv6**: write the host as `2001:db8::1` or `[2001:db8::1]`; link-local addresses may carry a zone (such as `fe80::1%en0`). It is displayed as `[2001:db8::1]:22` or `user@[2001:db8::1]:22`. Different spellings of one IPv6 address share one host trust record.
 
 ## 3. Connect
 
-There are three entry points: **SSH** in a server's details, **SSH** (swipe) / **Connect with SSH** (long-press) in the list, and **Tools › SSH Quick Connect**.
+There are three entry points: **SSH** in a server's details, **SSH** (revealed by swiping a list row to the left) or **Connect with SSH** (long-press menu), and **Tools › SSH Quick Connect**.
 
 1. On the connect page (**SSH Quick Connect**), pick a configured server as **Target server**, or choose **Temporary target · Settings aren’t saved** (then enter **Host address**, **Port**, **Login username** and pick from **Saved Login Credentials**; changes on this page apply to this one connection only).
-2. Check **Credential** (**Manage Credentials** and **Edit and Save SSH Settings for This Server** jump to the related pages) and **Status**: **Host key** shows **Verified** or **Verify on first connect**.
+2. Check **Credential** (**Manage Credentials** and **Edit and Save SSH Settings for This Server** jump to the related pages), **Proxy** (**Direct** or the chosen proxy; you can change it for this one connection) and **Status**: **Host key** shows **Verified** or **Verify on first connect**.
 3. Tap **Review and Connect**. The status runs through Connecting → Verifying host identity → Authenticating → Connected · SSH PTY.
 4. For an encrypted key without a saved passphrase, **Unlock SSH Key** appears at this point.
 
@@ -122,9 +153,28 @@ Tap **Commands and Snippets** at the top to open the command panel:
 ### Ending a session
 
 - Close or system back: while connecting it just cancels; once connected you confirm **Disconnect the SSH session?** and tap **Disconnect and Exit** (remote tasks outside tmux / screen may be interrupted, and the unsent draft is discarded).
-- When the server closes the connection, the network drops or the app goes to the background, the terminal page **closes automatically** and the previous page says why (for example "Disconnected because the app went to the background").
+- Typing `exit` / `logout` to leave normally is **not an error**: the terminal page closes and the previous page only says "You left the SSH session" ("You left the SSH session (exit status N)" when the status isn't 0).
+- When the server drops the connection, the shell is killed by a signal or the network breaks, i.e. **you didn't end it**, the terminal page also **closes automatically**; the previous page gives the reason (such as "The SSH session ended. Reconnect to check whether the command finished.") together with an **Error Details** button.
 - There is no auto-reconnect and no input replay. To continue, tap connect again; it always opens a fresh session.
 - A failure before the session is established (authentication failure, rejected host key, timeout) is explained in a red banner at the top of the connect page so you can fix it and retry.
+
+### What happens when you switch to the background
+
+- Switching to another app or the Home Screen does **not** disconnect right away. iOS asks the system for a short stretch of background time (the system decides the length, usually about 30 seconds); Android keeps the session for a fixed 30 seconds.
+- If you come back within that time, the terminal **simply continues**.
+- After that the session ends cleanly with the message "SSH session to … ended because the app stayed in the background", and the terminal page closes. Nothing reconnects and no input is replayed.
+- This is best effort: Android has no foreground service, so once the system freezes the process no TCP session can survive, and on iOS the duration is entirely up to the system.
+- **Put long jobs in `tmux` / `screen`.** They keep running on the server after a disconnect; reconnect and `tmux attach` when you're back.
+
+### Error Details
+
+When a connection fails you can see more than a short message, namely which step it failed at:
+
+1. Tap the red banner, or the **Details ›** at its right end (when a session ended midway, the button on the notice of the previous page is **Error Details**), to open **Error Details**.
+2. The sheet lists **What failed** (for example "DNS / TCP connect", "Proxy", "TLS to the proxy", "SSH handshake", "Host key check", "Authentication", "Opening the shell", "SFTP subsystem", "During the session"), the **Target** (`user@host:port`), the **Proxy** (when one was used), the **Time**, and the **Technical details** (the original error text, such as SocketException, SSHAuthFailError, a SOCKS5 reply code or an HTTP status line).
+3. **Copy Details** copies everything, handy for an issue or for your provider.
+
+Privacy: passwords, passphrases, private keys, proxy credentials and Authorization headers are removed before anything is shown or copied. The content **exists only in memory** and is never written to the database, logs or backups. A connection you canceled yourself shows no such button. Before pasting into a public issue, read it once more and wipe any IP you don't want public.
 
 ## 6. Command snippets
 
@@ -159,4 +209,10 @@ Where: **Tools › Command Snippets**.
 | "The private key doesn’t match the saved public-key details" | Import the matching private key again |
 | "Host Key Changed" appears | See section 4. Don't blindly update trust; also see the [FAQ](FAQ-EN) |
 | Tapping SSH shows a demo / archived notice | Demo and archived records can't connect |
-| The terminal closed when I switched apps | By design; use `tmux` / `screen` for long jobs |
+| The terminal closed after I was away for a while | The session ends after the time the system allows in the background (about 30 seconds) with "SSH session to … ended because the app stayed in the background"; use `tmux` / `screen` for long jobs |
+| "Couldn’t connect to the proxy" / "Connecting through the proxy timed out" | Check host, port and type under **Settings › Proxies**; test the proxy itself with the **Proxy** row of the [TCP Test](TCP-Test-EN) |
+| "The proxy rejected the username or password" / "The proxy requires a username and password" | Edit the proxy and enter the username and password again |
+| "The proxy’s TLS certificate couldn’t be verified" | The HTTPS proxy's certificate is invalid or untrusted; use a trusted certificate, or a SOCKS5 / HTTP proxy |
+| "The selected proxy no longer exists. Choose another." | Pick another proxy or **Direct** in the SSH settings; the app never switches to direct by itself |
+| The short error message isn't enough | Tap **Details ›** to open **Error Details**, read the failing step and the original error, and use **Copy Details** if needed |
+| "You left the SSH session" after `exit` | Normal exit, not an error |

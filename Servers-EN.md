@@ -41,7 +41,7 @@ Tap a row to open its details. Main areas:
 
 - Header: provider logo, name and due status. At the top right: the **star** (add to / remove from favorites), **Edit** and **More Actions** (Copy Address, **Use for Remaining-Value Estimate**, **Archive Local Record**).
 - **Costs and due date**: renewal amount, cycle, due date, plus **Value left / Days left / Daily**; **Payments** (the `+` on the right records one), **Estimate**, **Reminders & Usage Plan**.
-- **Connections and controls**: **SSH**, **SFTP Files**, **TCP Test**, **Power**, and **SSH Connection Settings**.
+- **Connections and controls**: **SSH**, **SFTP Files**, **TCP Test**, **Power**, and **SSH Connection Settings** (its subtitle shows `user@host:port`, followed by `· via proxy name` when a proxy is used).
 - **Hardware details**, **Basic details** (OS, group, purpose, region, notes) and **Provider**.
 
 For archived and demo records the connection rows are dimmed and tell you why. If SSH isn't set up, tapping SSH / SFTP offers **Set Up**.
@@ -53,25 +53,46 @@ For archived and demo records the connection rows are dimmed and tell you why. I
 - **Filters** (the **Filters** chip with the sliders icon): combine **Group**, **Due status** (**All statuses**, **Expired**, **Due in the next 30 days**, **Cost / due date unknown**) and **Sort**. The bottom button shows how many servers will be shown; **Reset** restores the defaults.
 - **Sort** (next to the list title): **Favorites first** (default), **By due date**, **By name**, **By last updated**.
 - With no filter active, three metrics sit above the list: **Expired**, **Due in 30 days** and **Monthly cost reference**. Tapping the first two jumps to **Expiry checks**.
-- **Pull to refresh** only re-reads the local ledger ("Local ledger reloaded. Remote status wasn't checked.") and **never** probes whether a server is online.
+- The server list has **no pull-to-refresh** and never probes whether a server is online; the ledger is on the device, so changes show up immediately. Only when reading the ledger fails does a notice with a **Reload** button appear at the top of the list.
 - If nothing matches, tap **Clear Filters**.
 
 ## 4. Groups and favorites
 
 - **Groups**: **Settings › Manage Groups**. `+` **Add Group** at the top right; each group's actions menu has **Rename**, **Move Up**, **Move Down** and **Delete Group**. Deleting a group moves its servers (archived ones too) to **Ungrouped**; server details and payment history are kept and remote servers aren't touched. **Ungrouped** is the default group and can't be deleted. Group names must be unique.
-- **Favorites**: the star in the details, or **Add to Favorites / Remove from Favorites** in the swipe or long-press menu. The default sort puts favorites first.
+- **Favorites**: the star in the details, the **Favorites** (**Remove from Favorites**) button revealed by swiping left, or **Add to Favorites / Remove from Favorites** in the long-press menu. The default sort puts favorites first.
 
 ## 5. Swipe and long-press
 
-Each row carries the hint "Swipe left or long-press a server for quick actions":
+The hint under the rows reads "Swipe or long-press a server for quick actions":
 
-- **Swipe left** reveals three buttons: **SSH**, **Favorites** (or **Remove from Favorites**) and **Archive**.
-- **Long-press** opens a menu: **Copy Address** (if there is an address), **Connect with SSH** (not archived, not demo), **Record Payment** (prepaid with complete data), **Add to Favorites / Remove from Favorites**, **Archive**.
+- **Swipe left** reveals two buttons: **SSH** (only for records that are neither archived nor demo) and **Favorites** (**Remove from Favorites** if it already is one).
+- **Swipe right** reveals **Duplicate**, see "Duplicate a server" below.
+- **Long-press** opens a menu: **Copy Address** (if there is an address), **Connect with SSH** (not archived, not demo), **Record Payment** (prepaid with complete data), **Add to Favorites / Remove from Favorites**, **Duplicate**, **Archive**.
 - A plain tap opens the details.
+- **Archive isn't a swipe button**; it lives only in the long-press menu and the details' More Actions, and always asks for confirmation.
+
+### Duplicate a server
+
+When you buy a second machine of the same kind, prefill it from an existing record:
+
+1. In the server list, **swipe that row to the right** and tap **Duplicate**, or **long-press** it and choose **Duplicate**. (For archived and demo records, or while the ledger can't be modified, the long-press menu has no Duplicate and the swipe button is dimmed.)
+2. A fresh **Add Server** form opens with the name prefilled as "original name copy" (a long original name is shortened so the result stays within 80 characters).
+3. Adjust what you need and tap **Save**. **Nothing is written until you tap Save**; closing the form leaves no trace.
+
+| Copied | Not copied |
+| --- | --- |
+| Provider, group, region, purpose, operating system | **IPv4 / IPv6 / hostname** (they differ per machine; enter them again) |
+| Hardware details (vCPU, memory, disk, traffic and period) | **Start and due dates** (they belong to that purchase; enter them again) |
+| Cost: billing type, renewal amount, original currency, renewal cycle | **Notes** |
+| | Payments and service periods |
+| | SSH settings, credentials, proxy choice and host trust |
+| | Reminder rules, favorite / archived state |
+
+After saving, the new server's details open. For a prepaid server don't forget to add the start / due date, otherwise it shows "Due date unknown".
 
 ## 6. Archive and restore
 
-- **Archive** (swipe **Archive**, long-press **Archive**, or in the details **More Actions › Archive Local Record**): a confirmation appears first. After you confirm, the record is **hidden** from the list and the current cost statistics, payment history is kept, and a message says "Archived. Remote resources and billing are unchanged." The message has an **Undo** button; use it right away if it was a mistake.
+- **Archive** (**Archive** in the long-press menu, or in the details **More Actions › Archive Local Record**): a confirmation appears first. After you confirm, the record is **hidden** from the list and the current cost statistics, payment history is kept, and a message says "Archived. Remote resources and billing are unchanged." The message has an **Undo** button; use it right away if it was a mistake.
 - **Restore**: **Settings › Archived Records**, then **Restore Record** next to the entry. Restoring only puts it back in the list; it **doesn't start or renew the service**.
 - **Archive ≠ cancel**: archiving only changes what this device shows. It **doesn't shut down or destroy the server, cancel renewal or stop provider billing**. To stop being billed, cancel with the provider.
 - There is **no** way to permanently delete a server in the app. Connection, reminder and payment entry points are unavailable for archived records, but their payment history is kept.
@@ -91,7 +112,9 @@ On the empty-ledger screen, **View Demo Data First** adds 4 "Demo" records after
 
 | Symptom | What to do |
 | --- | --- |
-| The Save button doesn't respond | Local data is loading or busy. Wait, or pull to refresh to reload |
+| The Save button doesn't respond | Local data is loading or busy. Wait; if a read-failure notice with **Reload** is at the top of the list, tap it |
+| Pulling down on the list does nothing | The server list has no pull-to-refresh; the ledger is on the device and changes show immediately |
+| I can't find Archive when swiping | Archive is in the long-press menu; swiping left gives SSH and Favorites, swiping right gives Duplicate |
 | "Billing type, cycle, and dates are locked because payments exist" | See [Costs and Payments](Costs-and-Payments-EN); delete the latest payment first if you really need to change them |
 | A server is missing | Clear the filters; check **Settings › Archived Records** |
 | A provider logo doesn't show | See [Providers](Providers-EN) and the [FAQ](FAQ-EN) |

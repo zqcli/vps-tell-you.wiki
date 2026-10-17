@@ -86,6 +86,7 @@ Free accounts need a globally unique bundle id. Only if Xcode reports "Failed to
    ```
    Then repeat iOS step 5 (`flutter run --release -d <ID>`) or Android steps 1–2 and **install over the existing app**.
 3. Database upgrades run transactionally at launch and roll back completely on failure. A database written by a newer version **can't be opened by an older version**, so don't downgrade.
+4. Afterwards, **Settings › About › What’s New** lists what changed in each version (newest first); see [Home](Home-EN).
 
 ## Troubleshooting
 

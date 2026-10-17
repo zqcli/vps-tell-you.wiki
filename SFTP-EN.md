@@ -16,7 +16,9 @@ There are two entry points, and both lead to the same file browser:
    - Archived / demo records are dimmed with a reason; without an SSH setup you're led to **SSH Settings**; with a missing credential you see "Choose a credential in the SSH settings first."
 2. **From the terminal**: in a connected terminal, **⋯ menu › SFTP Files**. It opens an SFTP channel on the **same SSH session** in a large sheet: no reconnect, no re-authentication, nothing written to the shell, and your command draft stays as it is. Closing the sheet closes only SFTP; when the terminal session ends the sheet closes with it.
 
-SFTP closes when the app goes to the background ("SFTP was closed because the app went to the background").
+**When you switch to the background**: the session isn't dropped right away. It is kept for a short time the system allows (iOS asks the system, usually about 30 seconds; Android a fixed 30 seconds), transfers in progress carry on, and when you come back it simply continues. After that the page closes and the session ends cleanly with "SFTP session to … ended because the app stayed in the background"; **transfers still running are canceled** and half-written local / remote temporary files are cleaned up. A system file picker or share sheet that pushes the app to the background doesn't count as leaving. For big files keep the app in the foreground, or use `tmux` / `screen` in the terminal with a tool such as `rsync`. An SFTP sheet opened from the terminal follows the terminal session, and the terminal page decides whether to keep or end it.
+
+If the server's SSH settings use a **Proxy**, SFTP connects through that proxy too (see [SSH Terminal](SSH-Terminal-EN)).
 
 ## 2. Browse
 
@@ -74,3 +76,5 @@ Open it with **View / Edit**.
 | Upload says the file already exists | Choose **Overwrite** or skip |
 | Can't find a downloaded file | iOS: the Files app. Android: use **Share** to save it elsewhere |
 | The editor won't open | The file is too large (>512 KiB) or not UTF-8 text; download it and handle it on a computer |
+| "Couldn’t open SFTP" and the reason isn't clear | Tap **Details ›** next to the error to open **Error Details** (the failing step may be "SFTP subsystem", the proxy, the host key check and so on) and use **Copy Details** if needed; see [SSH Terminal](SSH-Terminal-EN) |
+| The SFTP page closed after I was away and the transfers were canceled | The session ended after the time the system allows in the background (about 30 seconds); reopen it and transfer again |

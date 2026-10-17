@@ -17,7 +17,7 @@
    - iOS / Android: connect a device as in [Install](Install-EN) and run `flutter run -d <device ID>`;
    - Linux desktop (for native development and verification): needs clang, CMake, Ninja, pkg-config, the GTK 3 development packages, `libsecret-1-dev`, the OpenSSL CLI and a SQLite runtime, then `flutter run -d linux`. Credentials on Linux need an unlocked Secret Service (such as GNOME Keyring).
 
-Code layout (`lib/`): `core` (theme and `core/ui` widgets, date / Money value types), `data` (SQLite, schema and migrations), `servers`, `finance`, `security`, `connections` (SSH / SFTP / TCP), `providers`, `settings`, `l10n`, with the entry point `app.dart`. There is a single local database and no backend.
+Code layout (`lib/`): `core` (theme and `core/ui` widgets, date / Money value types), `data` (SQLite, schema and migrations), `servers`, `finance`, `security`, `connections` (SSH / SFTP / TCP), `providers`, `settings`, `l10n`, with the entry point `app.dart` (the shell and the tab pages are split into `home_shell.dart` and `tools_page.dart`). How the UI components are used is described in `lib/core/ui/README.md`. There is a single local database and no backend.
 
 ## 2. Checks before you commit
 
@@ -64,7 +64,7 @@ An `<id>` never changes and is never reused once published (`[a-z0-9-]{2,40}`, e
 2. Fork the repository and branch from `dev`.
 3. Keep changes focused. Commit messages follow the existing style: `feat(scope): …`, `fix(scope): …`, `docs: …`, `test: …`, `chore: …`.
 4. When behavior changes, update tests and docs. User-visible changes need an entry in both `CHANGELOG.md` and `CHANGELOG.en.md` (the format is in the comment at the top of the file).
-5. Database schema changes must add a transactional migration and verify old data, and must **never auto-delete and recreate the database**. When you add or upgrade a direct dependency, update `docs/LICENSES.md` and the open-source component list on the About page.
+5. Database schema changes must add a transactional migration and verify old data, and must **never auto-delete and recreate the database**. The migration chain currently runs up to **schema v14** (it adds the saved-proxies table and `ssh_configurations.proxy_id`; see `lib/data/ledger_schema.dart`, with the number in `LedgerStore.schemaVersion`). The upgrade tests that start from real old DDL are `test/schema12_*`, `schema13_*` and `schema14_store_migration_test.dart`; add one like them for a new migration. When you add or upgrade a direct dependency, update `docs/LICENSES.md` and the open-source component list on the About page.
 6. Run the checks from section 2, open a PR against `dev`, and say what you changed, how you verified it and what you couldn't verify (for example no real device).
 7. Never commit real passwords, private keys, API tokens, user databases or credential files; the `.fixture` private keys in tests are synthetic.
 

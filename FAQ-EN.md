@@ -17,10 +17,14 @@
 9. [I didn't get an expiry reminder](#9-i-didnt-get-an-expiry-reminder)
 10. [The costs overview shows "—" or a missing-rate warning](#10-the-costs-overview-shows--or-a-missing-rate-warning)
 11. [SSH won't connect](#11-ssh-wont-connect)
-12. [The terminal closes when I switch apps](#12-the-terminal-closes-when-i-switch-apps)
+12. [How long does the terminal last when I switch apps?](#12-how-long-does-the-terminal-last-when-i-switch-apps)
 13. [The command didn't run after "Send"](#13-the-command-didnt-run-after-send)
 14. [Android says the signature doesn't match when updating](#14-android-says-the-signature-doesnt-match-when-updating)
 15. [Is my data uploaded?](#15-is-my-data-uploaded)
+16. [How do SSH / SFTP / TCP use a proxy, and can it quietly go direct?](#16-how-do-ssh--sftp--tcp-use-a-proxy-and-can-it-quietly-go-direct)
+17. [A failure shows only one sentence; how do I see the original error?](#17-a-failure-shows-only-one-sentence-how-do-i-see-the-original-error)
+18. [After `exit` it says "You left the SSH session". Is that an error?](#18-after-exit-it-says-you-left-the-ssh-session-is-that-an-error)
+19. [Why is there no pull-to-refresh in the server list, and where is Archive when I swipe?](#19-why-is-there-no-pull-to-refresh-in-the-server-list-and-where-is-archive-when-i-swipe)
 
 ---
 
@@ -68,9 +72,9 @@ Check in order: ① does **Settings › Notification Access** say "Allowed"? If 
 
 First use the [TCP Test](TCP-Test-EN) to see whether the port is open; then check the address, port, username and credential in **SSH Connection Settings**; demo and archived records can't connect; an encrypted key needs its passphrase. The meaning of each error is in the troubleshooting table of [SSH Terminal](SSH-Terminal-EN).
 
-### 12. The terminal closes when I switch apps
+### 12. How long does the terminal last when I switch apps?
 
-Intentional: ending the session, leaving, or backgrounding the app closes the terminal page, and nothing reconnects or replays input automatically; the app also doesn't promise to stay alive in the background. For long jobs use `tmux` or `screen` on the server and simply reconnect.
+Switching to the background doesn't disconnect right away: iOS asks the system for a short stretch of background time (the system decides, usually about 30 seconds) and Android keeps the session for a fixed 30 seconds. If you come back in time the terminal simply continues; otherwise the session ends cleanly with "SSH session to … ended because the app stayed in the background", the terminal page closes, and nothing reconnects or replays input. SFTP works the same way, and transfers still running are canceled. The app has no promise of staying alive in the background (Android has no foreground service). For long jobs use `tmux` or `screen` on the server, then reconnect and `tmux attach`. See [SSH Terminal](SSH-Terminal-EN).
 
 ### 13. The command didn't run after "Send"
 
@@ -83,3 +87,19 @@ The current release build is signed with your computer's debug key, so a build f
 ### 15. Is my data uploaded?
 
 No. The ledger stays on the device, with no account, cloud sync, telemetry or ads. The only thing the app downloads on its own is the public provider directory (a GET request carrying no ledger information); every other network access is an SSH / SFTP / TCP connection you start yourself. See [Security and Privacy](Security-and-Privacy-EN).
+
+### 16. How do SSH / SFTP / TCP use a proxy, and can it quietly go direct?
+
+No, it never goes direct on its own. First add a SOCKS5 / HTTP / HTTPS proxy under **Settings › Proxies** (in the Security section; the password lives only in the device's secure storage and isn't in backups), then pick it in the **Proxy** section of the server's **SSH Connection Settings**. The terminal and SFTP share one connection, so both go through it. The TCP Test page has a **Proxy** section too, where you can choose a saved proxy or **Enter Proxy…** (temporary, not saved). If a configured proxy can't be used (deleted, password missing, unreachable, authentication failed, invalid HTTPS proxy certificate) the connection simply fails and **never falls back to direct**. SOCKS5 resolves domain names at the proxy. A proxy that an SSH configuration still uses can't be deleted; switch that configuration to another proxy or **Direct** first. See "Connecting through a proxy" in [SSH Terminal](SSH-Terminal-EN).
+
+### 17. A failure shows only one sentence; how do I see the original error?
+
+Tap the red banner, or the **Details ›** at its right, to open **Error Details**. It shows **What failed** (DNS / TCP, proxy, SSH handshake, host key check, authentication, opening the shell, SFTP subsystem, …), the **Target**, the **Proxy**, the **Time** and the **Technical details** (the original error text); **Copy Details** copies it. Passwords, passphrases, private keys, proxy credentials and Authorization headers are removed and the content stays in memory only. When an established session ends midway, the button on the notice of the previous page is called **Error Details**. A connection you canceled yourself has no such button. See [SSH Terminal](SSH-Terminal-EN).
+
+### 18. After `exit` it says "You left the SSH session". Is that an error?
+
+No. Leaving the shell normally (`exit`, `logout`) isn't an error: the terminal page closes and the previous page only says "You left the SSH session" ("You left the SSH session (exit status N)" if the status isn't 0), with no error button. Only when the server drops the connection, the shell is killed by a signal or the transport fails do you see "The SSH session ended…" together with **Error Details**.
+
+### 19. Why is there no pull-to-refresh in the server list, and where is Archive when I swipe?
+
+The server list has no pull-to-refresh: the ledger is on the device, changes show immediately, and the app never probes whether a server is online. Swiping left gives only **SSH** and **Favorites**; **swiping right** gives **Duplicate** (it prefills a new Add Server form from the record, without addresses, dates, notes, payments or SSH settings, and nothing is written until you tap **Save**); **Archive** is in the long-press menu (and in the details' **More Actions**) and always asks for confirmation. See [Servers](Servers-EN).
